@@ -5,6 +5,10 @@ import "fmt"
 // ErrorCode mirrors the ApiErrorCode union in src/lib/api-auth/errors.ts.
 type ErrorCode string
 
+// ErrorCodeUnauthorized, ErrorCodeTokenExpired, ErrorCodeOnboardingRequired,
+// ErrorCodeForbidden, ErrorCodeRateLimited, ErrorCodeValidationFailed,
+// ErrorCodeUpgradeRequired, ErrorCodeNotFound, and ErrorCodeInternal are
+// the possible ErrorCode values.
 const (
 	ErrorCodeUnauthorized       ErrorCode = "unauthorized"
 	ErrorCodeTokenExpired       ErrorCode = "token_expired"

@@ -29,6 +29,8 @@ func IsInteractive() bool {
 	return isatty.IsTerminal(os.Stdout.Fd())
 }
 
+// TitleStyle, DimStyle, ErrorStyle, and MutedStyle are the shared text
+// styles used across the picker and plain-text output renderers.
 var (
 	TitleStyle = lipgloss.NewStyle().Bold(true)
 	DimStyle   = lipgloss.NewStyle().Faint(true)

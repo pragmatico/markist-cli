@@ -9,6 +9,7 @@ import (
 // Mode selects how a command renders its results (plan Task 13).
 type Mode int
 
+// ModePicker, ModePlain, and ModeJSON are the possible Mode values.
 const (
 	ModePicker Mode = iota
 	ModePlain

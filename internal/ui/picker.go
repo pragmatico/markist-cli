@@ -58,8 +58,12 @@ func NewPickerModel(title string, items []Item, shared bool, openFunc, copyFunc 
 	return PickerModel{list: l, shared: shared, openFunc: openFunc, copyFunc: copyFunc}
 }
 
+// Init satisfies tea.Model; this picker has no startup command.
 func (m PickerModel) Init() tea.Cmd { return nil }
 
+// Update satisfies tea.Model: routes window-resize events to the
+// underlying list and custom key bindings (open/stay/copy) while not
+// filtering, then delegates everything else to the list itself.
 func (m PickerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -112,6 +116,7 @@ func (m PickerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+// View satisfies tea.Model by rendering the underlying list.
 func (m PickerModel) View() string {
 	return m.list.View()
 }

@@ -44,6 +44,9 @@ type TokenResponse struct {
 // the one deliberate exception to the /api/v1 envelope (plan Task 5).
 type TokenErrorCode string
 
+// TokenErrorAuthorizationPending, TokenErrorSlowDown, TokenErrorAccessDenied,
+// TokenErrorExpiredToken, and TokenErrorInvalidGrant are the possible
+// TokenErrorCode values.
 const (
 	TokenErrorAuthorizationPending TokenErrorCode = "authorization_pending"
 	TokenErrorSlowDown             TokenErrorCode = "slow_down"
@@ -129,7 +132,7 @@ func (c *Client) RequestDeviceCode(ctx context.Context, clientName string) (*Dev
 	if err != nil {
 		return nil, fmt.Errorf("requesting device code: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -175,7 +178,7 @@ func (c *Client) requestToken(ctx context.Context, deviceCode string) (*TokenRes
 	if err != nil {
 		return nil, "", fmt.Errorf("polling for token: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {

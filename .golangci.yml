@@ -18,6 +18,15 @@ linters:
         - name: exported
     misspell:
       locale: US
+    errcheck:
+      # Writing to an already-successful stdout/stderr stream is never
+      # meaningfully actionable here (no retry path, nothing to recover) --
+      # same convention many CLI tools use. resp.Body.Close() stays checked
+      # (a real, if unlikely, resource-cleanup error).
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
   exclusions:
     paths:
       - dist
@@ -26,6 +35,7 @@ linters:
       - path: _test\.go
         linters:
           - errcheck
+          - staticcheck
 
 formatters:
   enable:

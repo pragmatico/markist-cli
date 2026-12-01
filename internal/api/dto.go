@@ -9,6 +9,8 @@ package api
 // MatchSource mirrors the MATCH_SOURCES tuple in src/lib/api-v1/dto.ts.
 type MatchSource string
 
+// MatchSourceTag, MatchSourceNote, MatchSourceKeyword, and
+// MatchSourceSemantic are the possible MatchSource values.
 const (
 	MatchSourceTag      MatchSource = "tag"
 	MatchSourceNote     MatchSource = "note"
@@ -19,6 +21,9 @@ const (
 // ContentKind mirrors CONTENT_KINDS in src/lib/bookmarks/types.ts.
 type ContentKind string
 
+// ContentKindArticle, ContentKindDocs, ContentKindRepo, ContentKindProfile,
+// ContentKindFeed, ContentKindVideo, and ContentKindOther are the possible
+// ContentKind values.
 const (
 	ContentKindArticle ContentKind = "article"
 	ContentKindDocs    ContentKind = "docs"
