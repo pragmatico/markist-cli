@@ -23,6 +23,12 @@ func stubCurrentVersion(t *testing.T, v string) {
 }
 
 func TestShouldRunUpdateCheck(t *testing.T) {
+	// update.Skip treats a set CI env var as a skip signal (so `markist`
+	// itself never nags inside a pipeline) -- neutralize the real ambient
+	// CI=true GitHub Actions sets for this job, or every "should run" case
+	// below would wrongly resolve to "skip" when this suite runs in CI.
+	t.Setenv("CI", "")
+
 	old := time.Now().Add(-25 * time.Hour).Format(time.RFC3339)
 	recent := time.Now().Format(time.RFC3339)
 
@@ -132,6 +138,7 @@ func TestStartUpdateCheckSkippedNonInteractive(t *testing.T) {
 }
 
 func TestStartUpdateCheckFindsUpdate(t *testing.T) {
+	t.Setenv("CI", "") // see TestShouldRunUpdateCheck for why.
 	withConfigDir(t)
 	stubCurrentVersion(t, "0.1.0")
 	server := releaseServer(t, `[{"tag_name":"v9.9.9"}]`)
