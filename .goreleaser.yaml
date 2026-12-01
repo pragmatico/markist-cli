@@ -61,8 +61,11 @@ changelog:
   sort: asc
 
 # Homebrew via homebrew_casks (`brews` is deprecated in GoReleaser >= 2.10).
-# Binaries are unsigned, so the cask needs a postflight hook that strips the
-# quarantine attribute -- otherwise Gatekeeper blocks the first run.
+# Binaries are unsigned, so the cask needs a postinstall step that strips
+# the quarantine attribute -- otherwise Gatekeeper blocks the first run.
+# `install_steps` (>= v2.19) replaces the old raw-Ruby `install` hook, which
+# Homebrew deprecated; it only accepts Homebrew's declarative install-steps
+# DSL (docs.brew.sh/Cask-Cookbook), not arbitrary Ruby.
 homebrew_casks:
   - name: markist-cli
     repository:
@@ -81,9 +84,9 @@ homebrew_casks:
       - man/markist.1
     hooks:
       post:
-        install: |
-          if system_command("/usr/bin/xattr", args: ["-h"]).exit_status == 0
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/markist"]
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/markist"]
           end
 
 release:
