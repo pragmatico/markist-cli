@@ -25,13 +25,16 @@ var errAddFailed = errors.New("one or more URLs failed to save")
 func newAddCommand() *cobra.Command {
 	var readLater bool
 	var tags []string
-	var open bool
+	var open, allowDuplicate bool
 
 	cmd := &cobra.Command{
 		Use:   "add [url]",
 		Short: "Save a bookmark to your library",
 		Long: `Saves a URL to your Markist library. Title, summary and tags are generated
-asynchronously and appear within a few seconds.
+in the background: usually within seconds, longer when Markist is busy.
+
+A URL you already have is left as it is. Use --allow-duplicate to save it
+again anyway.
 
 With no URL argument, reads one URL per line from stdin, so it composes with
 other tools (e.g. pbpaste | markist add).`,
@@ -40,18 +43,19 @@ other tools (e.g. pbpaste | markist add).`,
   pbpaste | markist add`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runAdd(cmd, args, readLater, tags, open)
+			return runAdd(cmd, args, readLater, tags, open, allowDuplicate)
 		},
 	}
 
 	cmd.Flags().BoolVar(&readLater, "read-later", false, "save to the read-later queue instead of the library")
 	cmd.Flags().StringArrayVar(&tags, "tag", nil, "attach a tag (repeatable)")
 	cmd.Flags().BoolVar(&open, "open", false, "open the dashboard after saving")
+	cmd.Flags().BoolVar(&allowDuplicate, "allow-duplicate", false, "save a new copy even if you already have this URL")
 
 	return cmd
 }
 
-func runAdd(cmd *cobra.Command, args []string, readLater bool, tags []string, open bool) error {
+func runAdd(cmd *cobra.Command, args []string, readLater bool, tags []string, open, allowDuplicate bool) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -70,6 +74,11 @@ func runAdd(cmd *cobra.Command, args []string, readLater bool, tags []string, op
 	apiURL := resolveAPIURL(flags.apiURL, cfg.APIURL)
 	client := api.NewClientFromConfig(apiURL, cfg)
 
+	ifExists := "skip"
+	if allowDuplicate {
+		ifExists = "create"
+	}
+
 	anyFailed := false
 	anySucceeded := false
 
@@ -82,7 +91,7 @@ func runAdd(cmd *cobra.Command, args []string, readLater bool, tags []string, op
 			continue
 		}
 
-		resp, err := client.AddBookmark(ctx, api.AddBookmarkRequest{URL: raw, ReadLater: readLater, Tags: tags})
+		resp, err := client.AddBookmark(ctx, api.AddBookmarkRequest{URL: raw, ReadLater: readLater, Tags: tags, IfExists: ifExists})
 		if err != nil {
 			anyFailed = true
 			if werr := writeAddResult(out, addResult{URL: raw, err: err}); werr != nil {
@@ -92,7 +101,7 @@ func runAdd(cmd *cobra.Command, args []string, readLater bool, tags []string, op
 		}
 
 		anySucceeded = true
-		if werr := writeAddResult(out, addResult{URL: raw, ID: resp.ID}); werr != nil {
+		if werr := writeAddResult(out, addResult{URL: raw, ID: resp.ID, Exists: resp.Status == api.StatusExists}); werr != nil {
 			return werr
 		}
 	}
@@ -173,17 +182,19 @@ func dashboardURL(apiURL string) string {
 
 // addResult is one line of add's output, success or failure.
 type addResult struct {
-	URL string
-	ID  string
-	err error
+	URL    string
+	ID     string
+	Exists bool // already in the library, so nothing was changed
+	err    error
 }
 
-// addJSONLine is addResult's --json shape: {id, url} on success, {url,
-// error} on failure. Field order matches the plan.
+// addJSONLine is addResult's --json shape: {id, url, status} on success,
+// {url, error} on failure.
 type addJSONLine struct {
-	ID    string `json:"id,omitempty"`
-	URL   string `json:"url"`
-	Error string `json:"error,omitempty"`
+	ID     string `json:"id,omitempty"`
+	URL    string `json:"url"`
+	Status string `json:"status,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
 func writeAddResult(out io.Writer, r addResult) error {
@@ -191,6 +202,10 @@ func writeAddResult(out io.Writer, r addResult) error {
 		line := addJSONLine{ID: r.ID, URL: r.URL}
 		if r.err != nil {
 			line.Error = r.err.Error()
+		} else if r.Exists {
+			line.Status = "exists"
+		} else {
+			line.Status = "created"
 		}
 		data, err := json.Marshal(line)
 		if err != nil {
@@ -204,6 +219,10 @@ func writeAddResult(out io.Writer, r addResult) error {
 		_, err := fmt.Fprintf(out, "Failed: %s: %s\n", r.URL, r.err.Error())
 		return err
 	}
-	_, err := fmt.Fprintf(out, "Saved: %s — title and summary will appear in a few seconds\n", r.URL)
+	if r.Exists {
+		_, err := fmt.Fprintf(out, "Already saved: %s — nothing changed (use `markist edit` to change it)\n", r.URL)
+		return err
+	}
+	_, err := fmt.Fprintf(out, "Saved: %s — title and summary will appear shortly\n", r.URL)
 	return err
 }

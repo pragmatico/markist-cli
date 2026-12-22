@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -15,6 +16,7 @@ func newSearchCommand() *cobra.Command {
 	var readLater bool
 	var limit int
 	var open int
+	var ids bool
 
 	cmd := &cobra.Command{
 		Use:   "search [query...]",
@@ -26,7 +28,7 @@ piped or run with --plain.`,
   markist search --tag rust --tag cli
   markist search "vector databases" --limit 20`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runSearch(cmd, args, tags, readLater, limit, open)
+			return runSearch(cmd, args, tags, readLater, limit, open, ids)
 		},
 	}
 
@@ -34,11 +36,12 @@ piped or run with --plain.`,
 	cmd.Flags().BoolVar(&readLater, "read-later", false, "search the read-later queue only")
 	cmd.Flags().IntVar(&limit, "limit", 50, "maximum number of results (max 200)")
 	cmd.Flags().IntVar(&open, "open", 0, "open the Nth result without showing the picker")
+	cmd.Flags().BoolVar(&ids, "ids", false, "show each bookmark's id")
 
 	return cmd
 }
 
-func runSearch(cmd *cobra.Command, args []string, tags []string, readLater bool, limit, open int) error {
+func runSearch(cmd *cobra.Command, args []string, tags []string, readLater bool, limit, open int, ids bool) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -47,13 +50,14 @@ func runSearch(cmd *cobra.Command, args []string, tags []string, readLater bool,
 		return ErrNotLoggedIn
 	}
 
-	query := buildSearchQuery(args, tags)
+	query := strings.TrimSpace(strings.Join(args, " "))
 
 	apiURL := resolveAPIURL(flags.apiURL, cfg.APIURL)
 	client := api.NewClientFromConfig(apiURL, cfg)
 
 	resp, err := client.ListBookmarks(cmd.Context(), api.ListBookmarksParams{
 		Query:     query,
+		Tags:      tags,
 		ReadLater: readLater,
 		Limit:     clampLimit(limit),
 	})
@@ -66,11 +70,11 @@ func runSearch(cmd *cobra.Command, args []string, tags []string, readLater bool,
 	}
 
 	emptyMsg := "No bookmarks match your search."
-	if query != "" {
-		emptyMsg = fmt.Sprintf("No bookmarks match %q.", query)
+	if described := describeSearch(query, tags); described != "" {
+		emptyMsg = fmt.Sprintf("No bookmarks match %q.", described)
 	}
 
-	return renderResults(cmd, bookmarksToItems(resp.Items), renderOptions{
+	return renderResults(cmd, bookmarksToItems(resp.Items, ids), renderOptions{
 		open:     open,
 		title:    "Search results",
 		emptyMsg: emptyMsg,

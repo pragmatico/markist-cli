@@ -10,6 +10,7 @@ import (
 // renderers need. The field is ItemTitle rather than Title because Title()
 // is also the method DefaultItem requires bubbles/list to render a row.
 type Item struct {
+	ID           string // set only when the user asked for ids (--ids)
 	ItemTitle    string
 	URL          string
 	SecondaryURL string // shared's markistUrl; empty for search/list rows
@@ -61,6 +62,9 @@ func (i Item) metaParts() []string {
 	}
 	if len(i.Notes) > 0 {
 		parts = append(parts, "notes: "+strings.Join(i.Notes, " | "))
+	}
+	if i.ID != "" {
+		parts = append(parts, "id: "+i.ID)
 	}
 	return parts
 }

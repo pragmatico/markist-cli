@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	"github.com/pragmatico/markist-cli/internal/api"
 )
 
 func TestAddNotLoggedIn(t *testing.T) {
@@ -58,7 +60,7 @@ func TestAddSingleURL(t *testing.T) {
 		t.Fatalf("add RunE error: %v", err)
 	}
 
-	want := "Saved: https://example.com/article — title and summary will appear in a few seconds\n"
+	want := "Saved: https://example.com/article — title and summary will appear shortly\n"
 	if out.String() != want {
 		t.Fatalf("out = %q, want %q", out.String(), want)
 	}
@@ -369,4 +371,45 @@ func equalStrings(a, b []string) bool {
 		}
 	}
 	return true
+}
+
+func TestAddExistingURLIsReportedNotDuplicated(t *testing.T) {
+	cases := []struct {
+		name, wantIfExists, wantOut string
+		args                        []string
+	}{
+		{"default", "skip", "Already saved: https://example.com/a", []string{"https://example.com/a"}},
+		{"allow duplicate", "create", "Saved: https://example.com/a", []string{"https://example.com/a", "--allow-duplicate"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			withConfigDir(t)
+			var body api.AddBookmarkRequest
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = json.NewDecoder(r.Body).Decode(&body)
+				status := "created"
+				if body.IfExists == "skip" {
+					status = api.StatusExists
+				}
+				_ = json.NewEncoder(w).Encode(api.AddBookmarkResponse{ID: "bm_1", Status: status})
+			}))
+			defer server.Close()
+			t.Setenv("MARKIST_API_URL", server.URL)
+			saveTestAuth(t, server.URL)
+
+			cmd := newTestAddCommand()
+			cmd.SetArgs(c.args)
+			var out strings.Builder
+			cmd.SetOut(&out)
+			if err := cmd.ExecuteContext(context.Background()); err != nil {
+				t.Fatalf("add error: %v", err)
+			}
+			if body.IfExists != c.wantIfExists {
+				t.Errorf("ifExists = %q, want %q", body.IfExists, c.wantIfExists)
+			}
+			if !strings.HasPrefix(out.String(), c.wantOut) {
+				t.Errorf("out = %q, want prefix %q", out.String(), c.wantOut)
+			}
+		})
+	}
 }

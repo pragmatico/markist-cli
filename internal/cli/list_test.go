@@ -56,7 +56,7 @@ func TestListSendsNoFreeTextQueryByDefault(t *testing.T) {
 	}
 }
 
-func TestListTagFilterBuildsHashtagQuery(t *testing.T) {
+func TestListTagFilterIsSentWhole(t *testing.T) {
 	withConfigDir(t)
 
 	var gotQuery url.Values
@@ -66,7 +66,7 @@ func TestListTagFilterBuildsHashtagQuery(t *testing.T) {
 	saveTestAuth(t, server.URL)
 
 	cmd := newTestListCommand()
-	cmd.SetArgs([]string{"--tag", "rust", "--read-later", "--limit", "100"})
+	cmd.SetArgs([]string{"--tag", "machine learning", "--read-later", "--limit", "100"})
 	var out, errOut strings.Builder
 	cmd.SetOut(&out)
 	cmd.SetErr(&errOut)
@@ -74,8 +74,11 @@ func TestListTagFilterBuildsHashtagQuery(t *testing.T) {
 	if err := cmd.ExecuteContext(context.Background()); err != nil {
 		t.Fatalf("list RunE error: %v", err)
 	}
-	if got := gotQuery.Get("q"); got != "#rust" {
-		t.Fatalf("q = %q, want %q", got, "#rust")
+	if got := gotQuery.Get("tag"); got != "machine learning" {
+		t.Fatalf("tag = %q, want %q", got, "machine learning")
+	}
+	if got := gotQuery.Get("q"); got != "" {
+		t.Fatalf("q = %q, want empty", got)
 	}
 	if gotQuery.Get("readLater") != "true" {
 		t.Fatalf("readLater = %q, want true", gotQuery.Get("readLater"))

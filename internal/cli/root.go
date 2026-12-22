@@ -1,6 +1,5 @@
 // Package cli wires up the Cobra command tree: the root command with its
-// global flags, and the login/logout/whoami/add/search/list/shared/docs/
-// version/man subcommands, plus Cobra's built-in completion command.
+// global flags, and its subcommands, plus Cobra's built-in completion command.
 package cli
 
 import (
@@ -35,8 +34,8 @@ func newRootCommand() *cobra.Command {
 		Short: "Markist — a bookmark and prompt manager, from your terminal",
 		Long: `markist is the command-line client for Markist (https://markist.xyz).
 
-Save links, search your library, and browse bookmarks shared with you --
-without leaving the terminal.
+Save links, search and tidy your library, and browse your collections and the
+bookmarks shared with you -- without leaving the terminal.
 
 Getting started:
   1. markist login   -- sign in via your browser (OAuth device flow)
@@ -71,6 +70,11 @@ command's flags and examples.`,
 		newAddCommand(),
 		newSearchCommand(),
 		newListCommand(),
+		newReadCommand(),
+		newEditCommand(),
+		newDeleteCommand(),
+		newTagsCommand(),
+		newCollectionsCommand(),
 		newSharedCommand(),
 		newDocsCommand(),
 		newVersionCommand(),

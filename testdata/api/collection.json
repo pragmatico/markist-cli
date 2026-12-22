@@ -1,0 +1,33 @@
+{
+  "slug": "rust-reading",
+  "name": "Rust reading",
+  "description": null,
+  "ownerUsername": "dev_user",
+  "tags": [
+    "rust"
+  ],
+  "visibility": "public",
+  "updatedAt": "2026-01-15T12:00:00.000Z",
+  "markistUrl": "https://www.markist.xyz/dev_user/collections/rust-reading",
+  "items": [
+    {
+      "url": "https://example.com/a",
+      "title": "A Tour of Rust Async Runtimes",
+      "summary": null,
+      "tags": [
+        "rust",
+        "async"
+      ],
+      "readTimeMinutes": 7,
+      "curatorNote": "Start here"
+    },
+    {
+      "url": "https://example.com/b",
+      "title": null,
+      "summary": null,
+      "tags": [],
+      "readTimeMinutes": null,
+      "curatorNote": null
+    }
+  ]
+}

@@ -7,8 +7,8 @@ type ErrorCode string
 
 // ErrorCodeUnauthorized, ErrorCodeTokenExpired, ErrorCodeOnboardingRequired,
 // ErrorCodeForbidden, ErrorCodeRateLimited, ErrorCodeValidationFailed,
-// ErrorCodeUpgradeRequired, ErrorCodeNotFound, and ErrorCodeInternal are
-// the possible ErrorCode values.
+// ErrorCodeUpgradeRequired, ErrorCodeNotFound, ErrorCodeUnavailable, and
+// ErrorCodeInternal are the possible ErrorCode values.
 const (
 	ErrorCodeUnauthorized       ErrorCode = "unauthorized"
 	ErrorCodeTokenExpired       ErrorCode = "token_expired"
@@ -18,6 +18,7 @@ const (
 	ErrorCodeValidationFailed   ErrorCode = "validation_failed"
 	ErrorCodeUpgradeRequired    ErrorCode = "upgrade_required"
 	ErrorCodeNotFound           ErrorCode = "not_found"
+	ErrorCodeUnavailable        ErrorCode = "unavailable"
 	ErrorCodeInternal           ErrorCode = "internal"
 )
 

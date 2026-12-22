@@ -9,12 +9,13 @@ package api
 // MatchSource mirrors the MATCH_SOURCES tuple in src/lib/api-v1/dto.ts.
 type MatchSource string
 
-// MatchSourceTag, MatchSourceNote, MatchSourceKeyword, and
-// MatchSourceSemantic are the possible MatchSource values.
+// MatchSourceTag, MatchSourceNote, MatchSourceKeyword, MatchSourceEntity,
+// and MatchSourceSemantic are the possible MatchSource values.
 const (
 	MatchSourceTag      MatchSource = "tag"
 	MatchSourceNote     MatchSource = "note"
 	MatchSourceKeyword  MatchSource = "keyword"
+	MatchSourceEntity   MatchSource = "entity"
 	MatchSourceSemantic MatchSource = "semantic"
 )
 
@@ -49,8 +50,8 @@ type BookmarkDto struct {
 	CreatedAt       string        `json:"createdAt"`
 }
 
-// BookmarkListDto mirrors BookmarkListDtoSchema: items ranked and sliced to
-// `limit`, `total` counted before slicing, `truncated` when total > limit.
+// BookmarkListDto mirrors BookmarkListDtoSchema: items ranked and cut to
+// `limit`, `total` counting every match, `truncated` when some were cut.
 type BookmarkListDto struct {
 	Items     []BookmarkDto `json:"items"`
 	Total     int           `json:"total"`
@@ -80,4 +81,55 @@ type SharedListDto struct {
 type MeDto struct {
 	Username string `json:"username"`
 	Email    string `json:"email"`
+}
+
+// TagDto is one entry of TagListDto.
+type TagDto struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
+// TagListDto mirrors TagListDtoSchema.
+type TagListDto struct {
+	Items []TagDto `json:"items"`
+}
+
+// CollectionSummaryDto is one entry of CollectionListDto.
+type CollectionSummaryDto struct {
+	Slug        string   `json:"slug"`
+	Name        string   `json:"name"`
+	Description *string  `json:"description"`
+	Tags        []string `json:"tags"`
+	Visibility  string   `json:"visibility"`
+	ItemCount   int      `json:"itemCount"`
+	UpdatedAt   string   `json:"updatedAt"`
+	MarkistURL  string   `json:"markistUrl"`
+}
+
+// CollectionListDto mirrors CollectionListDtoSchema.
+type CollectionListDto struct {
+	Items []CollectionSummaryDto `json:"items"`
+}
+
+// CollectionItemDto mirrors CollectionItemDtoSchema.
+type CollectionItemDto struct {
+	URL             string   `json:"url"`
+	Title           *string  `json:"title"`
+	Summary         *string  `json:"summary"`
+	Tags            []string `json:"tags"`
+	ReadTimeMinutes *int     `json:"readTimeMinutes"`
+	CuratorNote     *string  `json:"curatorNote"`
+}
+
+// CollectionDto mirrors CollectionDtoSchema.
+type CollectionDto struct {
+	Slug          string              `json:"slug"`
+	Name          string              `json:"name"`
+	Description   *string             `json:"description"`
+	OwnerUsername string              `json:"ownerUsername"`
+	Tags          []string            `json:"tags"`
+	Visibility    string              `json:"visibility"`
+	UpdatedAt     string              `json:"updatedAt"`
+	MarkistURL    string              `json:"markistUrl"`
+	Items         []CollectionItemDto `json:"items"`
 }

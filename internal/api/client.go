@@ -217,6 +217,7 @@ func (c *Client) Me(ctx context.Context) (*MeDto, error) {
 // ListBookmarksParams are the query params for GET /api/v1/bookmarks.
 type ListBookmarksParams struct {
 	Query     string
+	Tags      []string // matched whole, so a tag may contain spaces or dots
 	ReadLater bool
 	Limit     int
 }
@@ -226,6 +227,9 @@ func (c *Client) ListBookmarks(ctx context.Context, params ListBookmarksParams) 
 	query := url.Values{}
 	if params.Query != "" {
 		query.Set("q", params.Query)
+	}
+	for _, tag := range params.Tags {
+		query.Add("tag", tag)
 	}
 	if params.ReadLater {
 		query.Set("readLater", "true")
@@ -246,17 +250,106 @@ type AddBookmarkRequest struct {
 	URL       string   `json:"url"`
 	ReadLater bool     `json:"readLater"`
 	Tags      []string `json:"tags,omitempty"`
+	// IfExists is "skip" (return the bookmark that already has this URL) or
+	// "create" (always save a new one).
+	IfExists string `json:"ifExists,omitempty"`
 }
 
-// AddBookmarkResponse is the 201 body for POST /api/v1/bookmarks.
+// StatusExists is AddBookmarkResponse.Status when the URL was already saved.
+const StatusExists = "exists"
+
+// AddBookmarkResponse is the body for POST /api/v1/bookmarks: 201 with
+// status "created", or 200 with status "exists".
 type AddBookmarkResponse struct {
-	ID string `json:"id"`
+	ID     string `json:"id"`
+	Status string `json:"status"`
 }
 
 // AddBookmark calls POST /api/v1/bookmarks.
 func (c *Client) AddBookmark(ctx context.Context, in AddBookmarkRequest) (*AddBookmarkResponse, error) {
 	var out AddBookmarkResponse
 	if err := c.doWithAuth(ctx, http.MethodPost, "/api/v1/bookmarks", nil, in, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Bookmark calls GET /api/v1/bookmarks/:id.
+func (c *Client) Bookmark(ctx context.Context, id string) (*BookmarkDto, error) {
+	var out BookmarkDto
+	if err := c.doWithAuth(ctx, http.MethodGet, bookmarkPath(id), nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// LookupBookmark calls GET /api/v1/bookmarks/lookup: the caller's bookmark
+// for a URL.
+func (c *Client) LookupBookmark(ctx context.Context, rawURL string) (*BookmarkDto, error) {
+	var out BookmarkDto
+	query := url.Values{"url": {rawURL}}
+	if err := c.doWithAuth(ctx, http.MethodGet, "/api/v1/bookmarks/lookup", query, nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// EditBookmarkRequest is the body for PATCH /api/v1/bookmarks/:id. A nil
+// field keeps its current value; Tags replaces the whole list, so a pointer
+// to an empty slice clears it.
+type EditBookmarkRequest struct {
+	Title     *string   `json:"title,omitempty"`
+	Summary   *string   `json:"summary,omitempty"`
+	Tags      *[]string `json:"tags,omitempty"`
+	ReadLater *bool     `json:"readLater,omitempty"`
+}
+
+// EditBookmark calls PATCH /api/v1/bookmarks/:id.
+func (c *Client) EditBookmark(ctx context.Context, id string, in EditBookmarkRequest) error {
+	return c.doWithAuth(ctx, http.MethodPatch, bookmarkPath(id), nil, in, nil)
+}
+
+// DeleteBookmark calls DELETE /api/v1/bookmarks/:id.
+func (c *Client) DeleteBookmark(ctx context.Context, id string) error {
+	return c.doWithAuth(ctx, http.MethodDelete, bookmarkPath(id), nil, nil, nil)
+}
+
+// MarkRead calls POST /api/v1/bookmarks/:id/read.
+func (c *Client) MarkRead(ctx context.Context, id string) error {
+	return c.doWithAuth(ctx, http.MethodPost, bookmarkPath(id)+"/read", nil, nil, nil)
+}
+
+func bookmarkPath(id string) string {
+	return "/api/v1/bookmarks/" + url.PathEscape(id)
+}
+
+// Tags calls GET /api/v1/tags.
+func (c *Client) Tags(ctx context.Context) (*TagListDto, error) {
+	var out TagListDto
+	if err := c.doWithAuth(ctx, http.MethodGet, "/api/v1/tags", nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Collections calls GET /api/v1/collections.
+func (c *Client) Collections(ctx context.Context) (*CollectionListDto, error) {
+	var out CollectionListDto
+	if err := c.doWithAuth(ctx, http.MethodGet, "/api/v1/collections", nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// Collection calls GET /api/v1/collections/:slug. An empty owner means the
+// signed-in user.
+func (c *Client) Collection(ctx context.Context, owner, slug string) (*CollectionDto, error) {
+	var out CollectionDto
+	query := url.Values{}
+	if owner != "" {
+		query.Set("owner", owner)
+	}
+	if err := c.doWithAuth(ctx, http.MethodGet, "/api/v1/collections/"+url.PathEscape(slug), query, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

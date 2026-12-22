@@ -7,22 +7,22 @@ import (
 	"github.com/pragmatico/markist-cli/internal/api"
 )
 
-func TestBuildSearchQuery(t *testing.T) {
+func TestDescribeSearch(t *testing.T) {
 	cases := []struct {
 		name string
-		args []string
+		text string
 		tags []string
 		want string
 	}{
-		{"text only", []string{"rust", "async"}, nil, "rust async"},
-		{"tags only", nil, []string{"rust", "cli"}, "#rust #cli"},
-		{"text and tags", []string{"vector databases"}, []string{"rust"}, "vector databases #rust"},
-		{"neither", nil, nil, ""},
+		{"text only", "rust async", nil, "rust async"},
+		{"tags only", "", []string{"rust", "cli"}, "#rust #cli"},
+		{"text and tags", "vector databases", []string{"rust"}, "vector databases #rust"},
+		{"neither", "", nil, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := buildSearchQuery(c.args, c.tags); got != c.want {
-				t.Fatalf("buildSearchQuery() = %q, want %q", got, c.want)
+			if got := describeSearch(c.text, c.tags); got != c.want {
+				t.Fatalf("describeSearch() = %q, want %q", got, c.want)
 			}
 		})
 	}
@@ -38,6 +38,7 @@ func TestDeriveMatchLabelPriority(t *testing.T) {
 		{"tag beats semantic", []api.MatchSource{api.MatchSourceSemantic, api.MatchSourceTag}, "Matched: tag"},
 		{"note beats keyword", []api.MatchSource{api.MatchSourceKeyword, api.MatchSourceNote}, "Matched: note"},
 		{"keyword beats semantic", []api.MatchSource{api.MatchSourceSemantic, api.MatchSourceKeyword}, "Matched: keyword"},
+		{"topic beats semantic", []api.MatchSource{api.MatchSourceSemantic, api.MatchSourceEntity}, "Matched: topic"},
 		{"semantic alone", []api.MatchSource{api.MatchSourceSemantic}, "Matched: meaning"},
 	}
 	for _, c := range cases {
@@ -79,7 +80,7 @@ func TestClampLimit(t *testing.T) {
 func TestBookmarksToItemsTitleFallsBackToURL(t *testing.T) {
 	items := bookmarksToItems([]api.BookmarkDto{
 		{URL: "https://example.com/a", Title: nil},
-	})
+	}, false)
 	if items[0].ItemTitle != "https://example.com/a" {
 		t.Fatalf("ItemTitle = %q, want URL fallback", items[0].ItemTitle)
 	}

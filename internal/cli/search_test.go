@@ -63,7 +63,7 @@ func TestSearchBuildsQueryFromArgsAndTags(t *testing.T) {
 	saveTestAuth(t, server.URL)
 
 	cmd := newTestSearchCommand()
-	cmd.SetArgs([]string{"rust", "async", "--tag", "cli", "--tag", "tools"})
+	cmd.SetArgs([]string{"rust", "async", "--tag", "machine learning", "--tag", "node.js"})
 	var out, errOut strings.Builder
 	cmd.SetOut(&out)
 	cmd.SetErr(&errOut)
@@ -72,8 +72,11 @@ func TestSearchBuildsQueryFromArgsAndTags(t *testing.T) {
 		t.Fatalf("search RunE error: %v", err)
 	}
 
-	if got, want := gotQuery.Get("q"), "rust async #cli #tools"; got != want {
+	if got, want := gotQuery.Get("q"), "rust async"; got != want {
 		t.Fatalf("q = %q, want %q", got, want)
+	}
+	if got, want := gotQuery["tag"], []string{"machine learning", "node.js"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("tag = %q, want %q", got, want)
 	}
 }
 

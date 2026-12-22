@@ -64,16 +64,23 @@ approve the request. If you don't have a Markist account yet, create one at
 | `markist login` | Sign in through your browser. `--no-browser` prints the URL instead of opening it; `--force` signs in again. |
 | `markist logout` | Revoke the current session and remove the saved credentials. |
 | `markist whoami` | Show the signed-in user. |
-| `markist add [url]` | Save a URL to your library. With no URL, it reads one URL per line from stdin (`pbpaste \| markist add`). Flags: `--read-later`, `--tag <name>` (repeatable), `--open`. |
-| `markist search <query...>` | Semantic + keyword search over your library. Flags: `--tag <name>` (repeatable, all must match), `--read-later`, `--limit N` (default 50, max 200), `--open N` (open the Nth result directly). |
-| `markist list` | Browse your library without a query. Flags: `--tag`, `--read-later`, `--limit`. |
+| `markist add [url]` | Save a URL to your library. With no URL, it reads one URL per line from stdin (`pbpaste \| markist add`). A URL you already have is left unchanged unless you pass `--allow-duplicate`. Flags: `--read-later`, `--tag <name>` (repeatable), `--open`, `--allow-duplicate`. |
+| `markist search <query...>` | Semantic + keyword search over your library. Flags: `--tag <name>` (repeatable, all must match), `--read-later`, `--limit N` (default 50, max 200), `--open N` (open the Nth result directly), `--ids` (show bookmark ids). |
+| `markist list` | Browse your library without a query. Flags: `--tag`, `--read-later`, `--limit`, `--ids`. |
+| `markist read <url\|id>` | Mark a bookmark as read, taking it out of the read-later queue. |
+| `markist edit <url\|id>` | Change only what you pass: `--title`, `--summary`, `--tags "a,b"` (replaces the whole list; `""` clears it), `--read-later` / `--read-later=false`. |
+| `markist delete <url\|id>` | Permanently delete a bookmark. Asks first; `--yes` skips the question and is required in scripts. |
+| `markist tags` | Your 10 most-used tags, with counts. |
+| `markist collections [slug]` | Your collections, or the links in one. Use `@user/slug` for someone else's. |
 | `markist shared` | Bookmarks other Markist users have shared with you. `--notes` shows the shared notes inline. |
 | `markist docs` | Open the [CLI guide](https://markist.xyz/guide#cli) in your browser. |
 | `markist version` | Print the version, commit, build date and platform. |
 | `markist completion bash\|zsh\|fish\|powershell` | Print a shell completion script. |
 
-Title, summary and tags are generated in the background after `add`, and
-show up a few seconds later. Run `markist <command> --help` to see every
+Quote a tag that contains a space: `markist list --tag "machine learning"`.
+
+Title, summary and tags are generated in the background after `add`. They
+usually show up within seconds, but can take longer when Markist is busy. Run `markist <command> --help` to see every
 flag and example for a command.
 
 ### Global flags
@@ -88,7 +95,7 @@ flag and example for a command.
 
 ### Interactive picker
 
-In a terminal, `search`, `list` and `shared` open an interactive list:
+In a terminal, `search`, `list`, `collections` and `shared` open an interactive list:
 
 | Key | Action |
 |-----|--------|
@@ -130,7 +137,7 @@ your [Markist account page](https://markist.xyz/account).
 go build ./...
 go vet ./...
 go test ./... -race
-golangci-lint run   # uses .golangci.yml (golangci-lint v1.64.8)
+golangci-lint run   # uses .golangci.yml (golangci-lint v2.15.0)
 go run ./cmd/markist --help
 ```
 

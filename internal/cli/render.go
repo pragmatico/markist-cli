@@ -33,14 +33,12 @@ func clampLimit(limit int) int {
 	return limit
 }
 
-// buildSearchQuery joins free-text args with spaces and appends "#tag" for
-// each --tag, per plan Task 13 -- the server's #tagname syntax
-// (parseSearchQuery, CLAUDE.md "Search & dashboard") is the only way the
-// bearer API takes a tag filter, so list's --tag goes through the same path
-// with no free text.
-func buildSearchQuery(args []string, tags []string) string {
-	parts := make([]string, 0, len(args)+len(tags))
-	if text := strings.TrimSpace(strings.Join(args, " ")); text != "" {
+// describeSearch is what the "no matches" message shows: the free text plus
+// each --tag as "#tag". It is display only; tags are sent separately so that
+// one containing a space or a dot is still matched whole.
+func describeSearch(text string, tags []string) string {
+	parts := make([]string, 0, 1+len(tags))
+	if text != "" {
 		parts = append(parts, text)
 	}
 	for _, t := range tags {
@@ -52,11 +50,12 @@ func buildSearchQuery(args []string, tags []string) string {
 // matchSourcePriority/matchSourceLabel mirror deriveMatchLabel
 // (src/components/dashboard/bookmark-display.tsx): a tag/note match isn't
 // visible elsewhere on the row, so it outranks keyword (usually visible
-// already) and semantic (no exact text to point to).
+// already), entity (a topic Markist extracted) and semantic (no exact text to point to).
 var matchSourcePriority = []api.MatchSource{
 	api.MatchSourceTag,
 	api.MatchSourceNote,
 	api.MatchSourceKeyword,
+	api.MatchSourceEntity,
 	api.MatchSourceSemantic,
 }
 
@@ -64,6 +63,7 @@ var matchSourceLabel = map[api.MatchSource]string{
 	api.MatchSourceTag:      "Matched: tag",
 	api.MatchSourceNote:     "Matched: note",
 	api.MatchSourceKeyword:  "Matched: keyword",
+	api.MatchSourceEntity:   "Matched: topic",
 	api.MatchSourceSemantic: "Matched: meaning",
 }
 
@@ -93,21 +93,28 @@ func hostnameOf(raw string) string {
 	return u.Hostname()
 }
 
+// titleOr returns the title, or fallback when it's missing or empty.
+func titleOr(title *string, fallback string) string {
+	if title != nil && *title != "" {
+		return *title
+	}
+	return fallback
+}
+
 // bookmarksToItems converts search/list results into picker/plain rows.
-func bookmarksToItems(items []api.BookmarkDto) []ui.Item {
+func bookmarksToItems(items []api.BookmarkDto, showIDs bool) []ui.Item {
 	out := make([]ui.Item, len(items))
 	for i, b := range items {
-		title := b.URL
-		if b.Title != nil && *b.Title != "" {
-			title = *b.Title
-		}
 		out[i] = ui.Item{
-			ItemTitle:    title,
+			ItemTitle:    titleOr(b.Title, b.URL),
 			URL:          b.URL,
 			Hostname:     hostnameOf(b.URL),
 			Tags:         b.Tags,
 			ReadMinutes:  b.ReadTimeMinutes,
 			MatchedLabel: deriveMatchLabel(b.MatchedVia),
+		}
+		if showIDs {
+			out[i].ID = b.ID
 		}
 	}
 	return out
@@ -119,11 +126,6 @@ func bookmarksToItems(items []api.BookmarkDto) []ui.Item {
 func sharedToItems(items []api.SharedItemDto, now time.Time, showNotes bool) []ui.Item {
 	out := make([]ui.Item, len(items))
 	for i, s := range items {
-		title := s.URL
-		if s.Title != nil && *s.Title != "" {
-			title = *s.Title
-		}
-
 		by := "someone"
 		if s.SharedBy != nil && *s.SharedBy != "" {
 			by = "@" + *s.SharedBy
@@ -134,7 +136,7 @@ func sharedToItems(items []api.SharedItemDto, now time.Time, showNotes bool) []u
 		}
 
 		item := ui.Item{
-			ItemTitle:    title,
+			ItemTitle:    titleOr(s.Title, s.URL),
 			URL:          s.URL,
 			SecondaryURL: s.MarkistURL,
 			Hostname:     hostnameOf(s.URL),
